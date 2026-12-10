@@ -18,26 +18,24 @@ Organizations sign up, create events, build a no-code landing page and registrat
 ```
 backend/
   app/
-    main.py        FastAPI app, CORS, static /uploads, routers
-    config.py      settings from .env
-    database.py    engine, session, Base
-    models.py      all tables
-    schemas.py     request/response models (validation)
-    security.py    bcrypt hashing, JWT create/decode
-    page_config.py landing page document: themes, sections, validation
-    deps.py        auth dependencies + per-org access control
-    uploads.py     image upload validation and storage
-    slugs.py       readable unique event URLs
-    routers/       auth.py, dashboard.py, events.py
-  alembic/         migrations
+    main.py                FastAPI app, CORS, routers
+    models.py              database tables
+    schemas.py             organizer request/response shapes
+    public_schemas.py      what visitors can see
+    deps.py                login checks and per-organization access control
+    page_config.py         landing page document and validation
+    form_schema.py         registration form and answer validation
+    registration_rules.py  when registration is open, seats left
+    emails.py, uploads.py, slugs.py, security.py, config.py, database.py
+    routers/               auth, dashboard, events, registration_setup, participants, public
+  alembic/                 database migrations
+  tests/                   API tests
+  seed.py                  demo data
 frontend/
   src/
-    api/client.js          axios instance + error helper
-    context/AuthContext.jsx
-    components/            ui.jsx, ProtectedRoute, DashboardLayout
-      builder/             landing page editor
-      landing/             draws a landing page (preview now, public page later)
-    pages/                 Login, Signup, Dashboard, CreateEvent, PageBuilder, NotFound
+    pages/                 one file per screen
+    components/            shared pieces; landing/ draws event pages, builder/ edits them
+    api/, context/, hooks/, utils/
 ```
 
 ## Running locally
@@ -52,6 +50,7 @@ python -m venv .venv
 pip install -r requirements.txt
 cp .env.example .env            # then set JWT_SECRET
 alembic upgrade head            # creates eventhub.db
+python seed.py                  # optional demo data
 fastapi dev app/main.py         # http://localhost:8000, docs at /docs
 ```
 
@@ -125,19 +124,43 @@ Design notes:
 
 - **SQLite specifics.** Foreign keys are switched on for every connection, and datetimes are stored as UTC because SQLite drops time zones.
 
+### How the last seat is protected
+
+Registering claims a seat with one statement, `UPDATE ticket_categories SET sold_count = sold_count + 1 WHERE id = ? AND sold_count < quantity`. Checking and adding can't be split by another visitor, and the registration is saved in the same transaction. Tests register many people at once to confirm it.
+
+## Tests
+
+```bash
+cd backend
+pip install -r requirements-dev.txt
+pytest
+```
+
+Tests use a temporary database, never `eventhub.db`.
+
 ## Test credentials
 
-_TODO: add after seeding._
+Run `python seed.py` in `backend/`, then sign in with `demo@example.com` / `demo-eventhub`.
 
 ## Features
 
-Completed so far:
-- Organization sign-up, login and per-organization access control
+Completed:
+- Sign-up with logo, login, logout, and access control checked on the server
+- Public Discover page: search, category, date and event type filters, no login needed
 - Dashboard: totals, upcoming and past events, recent registrations
-- Step-by-step event creation with banner and logo
+- Step-by-step event creation and editing, with banner and logo
 - Landing page builder: two templates, colors, fonts, images, highlights, eight section types, reordering, live preview
+- Registration form builder: nine field types, required or optional, options, reordering, preview
+- Ticket categories, event limit, registration dates, remaining seats
+- Publish, unpublish, close and reopen registrations, cancel, delete
+- Registration with a unique ID, confirmation page and confirmation email
+- Participants: full details, search, filters, CSV export
 
-_TODO: remaining modules, skipped features, known issues._
+Skipped: admin panel, QR tickets, drag-and-drop, charts, file-upload fields.
+
+Known issues:
+- Uploaded images that are later replaced stay on disk.
+- There is no limit on how often someone can submit the registration form.
 
 ## Assumptions
 
@@ -146,3 +169,9 @@ _TODO: remaining modules, skipped features, known issues._
 - Images are stored on local disk; production would use Cloudinary or S3 (only `app/uploads.py` changes).
 - The JWT is kept in `localStorage` for simplicity; an httpOnly cookie would resist XSS better.
 - SQLite suits a demo with one server. Hosts with temporary disks erase the file on redeploy, so a deployment needs a persistent disk or a hosted database.
+- Only organizations have accounts. Visitors browse and register without one.
+- One registration per email address per event.
+- Event times are in one time zone, `EVENT_TIMEZONE` (default `Asia/Kolkata`).
+- An online event's meeting link is shown only after registering.
+- An event with registrations can be cancelled but not deleted.
+- Confirmation emails need SMTP settings in `.env`. Without them, registration still works and no email is sent.
