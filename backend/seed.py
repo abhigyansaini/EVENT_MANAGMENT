@@ -2,7 +2,7 @@
 
     python seed.py
 
-For local demos only: the password is public, so never run this on a live site.
+For demos only: the password is public, so never run this where real data is kept.
 """
 
 from datetime import time, timedelta

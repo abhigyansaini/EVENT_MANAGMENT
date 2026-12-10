@@ -62,6 +62,16 @@ cp .env.example .env
 npm run dev                     # http://localhost:5173
 ```
 
+## Deployment
+
+The frontend and backend are hosted separately.
+
+1. **Backend on Render:** New > Blueprint, then choose this repository. Settings come from `render.yaml`.
+2. **Frontend on Vercel:** import this repository and keep the root directory as it is. Settings come from `vercel.json`.
+3. In Vercel, add the environment variable `VITE_API_URL` with the backend's address and no `/` at the end, then redeploy.
+
+The free Render plan sleeps when idle, so the first visit can take about a minute. It also erases the database and uploaded images whenever it restarts, and then adds the demo data again.
+
 ## Database schema
 
 ```mermaid

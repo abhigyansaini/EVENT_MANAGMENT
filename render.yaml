@@ -1,0 +1,21 @@
+# Hosts the backend on Render: New > Blueprint, then choose this repository.
+services:
+  - type: web
+    name: eventhub-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    # Free Render servers erase their disk on every restart, so the demo data is added
+    # back each time. Render sets RENDER_EXTERNAL_URL to this service's own address.
+    startCommand: alembic upgrade head && python seed.py && API_BASE_URL=$RENDER_EXTERNAL_URL uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        value: sqlite:///./eventhub.db
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ORIGINS
+        value: https://eventmanagment-rose.vercel.app
+      - key: FRONTEND_URL
+        value: https://eventmanagment-rose.vercel.app
