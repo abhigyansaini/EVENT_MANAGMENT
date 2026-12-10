@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useOutletContext } from 'react-router-dom'
 import api, { errorMessage } from '../api/client'
 import ImageUpload from '../components/builder/ImageUpload'
 import SectionEditor from '../components/builder/SectionEditor'
 import LandingPage from '../components/landing/LandingPage'
 import { SECTION_TYPES, newSection } from '../components/landing/sectionTypes'
 import { Alert, Button, Field, Input, PageLoader, Select, Textarea } from '../components/ui'
+import { useUnsavedWarning } from '../hooks/useUnsavedWarning'
 
 const MAX_SECTIONS = 20 // same limit as the backend
 const MAX_HIGHLIGHTS = 12
-const UNSAVED_MESSAGE = 'You have unsaved changes. Leave without saving?'
 
 const COLORS = [
   ['primary_color', 'Main color'],
@@ -18,8 +18,8 @@ const COLORS = [
 ]
 
 export default function PageBuilder() {
-  const { eventId } = useParams()
-  const [event, setEvent] = useState(null)
+  const { event } = useOutletContext()
+  const eventId = event.id
   const [config, setConfig] = useState(null)
   const [savedConfig, setSavedConfig] = useState(null)
   const [error, setError] = useState('')
@@ -27,11 +27,11 @@ export default function PageBuilder() {
   const [previewing, setPreviewing] = useState(false)
 
   useEffect(() => {
-    Promise.all([api.get(`/api/events/${eventId}`), api.get(`/api/events/${eventId}/page`)])
-      .then(([eventRes, pageRes]) => {
-        setEvent(eventRes.data)
-        setConfig(pageRes.data)
-        setSavedConfig(pageRes.data)
+    api
+      .get(`/api/events/${eventId}/page`)
+      .then((res) => {
+        setConfig(res.data)
+        setSavedConfig(res.data)
       })
       .catch((err) => setError(errorMessage(err)))
   }, [eventId])
@@ -80,12 +80,7 @@ export default function PageBuilder() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <Link to="/dashboard" className="text-sm text-slate-500 hover:text-slate-900">
-            ← Back to dashboard
-          </Link>
-          <h1 className="text-2xl font-semibold">{event.name}: landing page</h1>
-        </div>
+        <p className="text-sm text-slate-600">Design the page visitors see.</p>
         <div className="flex flex-wrap items-center gap-3">
           <span className="text-sm text-slate-500">{dirty ? 'Unsaved changes' : 'Saved'}</span>
           <Button variant="secondary" onClick={() => setPreviewing(!previewing)}>
@@ -221,28 +216,4 @@ function EditorPanel({ title, children }) {
       {children}
     </section>
   )
-}
-
-/** Asks before unsaved edits are lost, on tab close and on in-app links. */
-function useUnsavedWarning(dirty) {
-  useEffect(() => {
-    if (!dirty) return
-
-    const onUnload = (e) => e.preventDefault()
-    const onClick = (e) => {
-      const link = e.target.closest('a[href]')
-      if (!link || link.target === '_blank') return
-      if (!window.confirm(UNSAVED_MESSAGE)) {
-        e.preventDefault()
-        e.stopPropagation()
-      }
-    }
-
-    window.addEventListener('beforeunload', onUnload)
-    document.addEventListener('click', onClick, true) // capture: runs before React Router
-    return () => {
-      window.removeEventListener('beforeunload', onUnload)
-      document.removeEventListener('click', onClick, true)
-    }
-  }, [dirty])
 }

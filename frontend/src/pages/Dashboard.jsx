@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import api, { errorMessage } from '../api/client'
+import StatusBadge from '../components/StatusBadge'
 import { Alert, PageLoader } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
 import { formatDate, formatTime } from '../utils/dates'
@@ -92,31 +93,15 @@ function EventList({ events, empty }) {
           <div className="flex shrink-0 items-center gap-3">
             <StatusBadge status={event.status} />
             <Link
-              to={`/events/${event.id}/page`}
+              to={`/events/${event.id}`}
               className="text-sm font-medium text-indigo-600 hover:underline"
             >
-              Edit page
+              Manage
             </Link>
           </div>
         </li>
       ))}
     </ul>
-  )
-}
-
-const STATUS_STYLES = {
-  draft: 'bg-slate-100 text-slate-600',
-  published: 'bg-green-100 text-green-700',
-  closed: 'bg-amber-100 text-amber-800',
-  cancelled: 'bg-red-100 text-red-700',
-  taken_down: 'bg-red-100 text-red-700',
-}
-
-function StatusBadge({ status }) {
-  return (
-    <span className={`rounded-full px-2 py-0.5 text-xs font-medium capitalize ${STATUS_STYLES[status]}`}>
-      {status.replace('_', ' ')}
-    </span>
   )
 }
 

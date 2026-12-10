@@ -18,12 +18,15 @@ export default function DashboardLayout() {
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
           <div className="flex items-center gap-6">
-            <Link to="/dashboard" className="text-lg font-bold text-indigo-600">
+            <Link to="/" className="text-lg font-bold text-indigo-600">
               EventHub
             </Link>
-            <nav className="hidden gap-1 sm:flex">
+            <nav className="flex gap-1">
               <NavLink to="/dashboard" className={linkClass}>
                 Dashboard
+              </NavLink>
+              <NavLink to="/" end className={linkClass}>
+                Discover
               </NavLink>
             </nav>
           </div>

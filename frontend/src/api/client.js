@@ -30,9 +30,17 @@ api.interceptors.response.use(
 export function errorMessage(error) {
   const detail = error.response?.data?.detail
   if (typeof detail === 'string') return detail
+  if (detail?.message) return detail.message
   // FastAPI validation errors: [{ loc: [...], msg: '...' }, ...]
   if (Array.isArray(detail) && detail.length) {
-    return detail.map((d) => `${d.loc?.at(-1)}: ${d.msg.replace('Value error, ', '')}`).join(', ')
+    return detail
+      .map((d) => {
+        const message = d.msg.replace('Value error, ', '')
+        const field = d.loc?.at(-1)
+        // Only name the field when there is one: "body" means the whole form.
+        return typeof field === 'string' && field !== 'body' ? `${field}: ${message}` : message
+      })
+      .join(', ')
   }
   if (!error.response) return 'Cannot reach the server. Is the backend running?'
   return 'Something went wrong. Please try again.'
