@@ -14,6 +14,15 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173"
     upload_dir: str = "uploads"
     api_base_url: str = "http://localhost:8000"
+    frontend_url: str = "http://localhost:5173"
+    event_timezone: str = "Asia/Kolkata"
+
+    # Email. Leave smtp_host empty to run without sending any.
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_from: str = ""
 
     @property
     def cors_origin_list(self) -> list[str]:

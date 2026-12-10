@@ -1,12 +1,11 @@
 """Summary shown to an organization right after login."""
 
-from datetime import date
-
 from fastapi import APIRouter
 from sqlalchemy import func, select
 
 from app.deps import CurrentOrg, DbSession
 from app.models import Event, EventStatus, Registration, TicketCategory
+from app.registration_rules import local_today
 from app.schemas import DashboardOut, RecentRegistrationOut
 
 router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])
@@ -16,7 +15,7 @@ RECENT_LIMIT = 8
 
 @router.get("", response_model=DashboardOut)
 def get_dashboard(org: CurrentOrg, db: DbSession):
-    today = date.today()
+    today = local_today()
     events = db.scalars(select(Event).where(Event.org_id == org.id).order_by(Event.event_date)).all()
     upcoming = [e for e in events if e.event_date >= today]  # soonest first
     past = [e for e in reversed(events) if e.event_date < today]  # latest first

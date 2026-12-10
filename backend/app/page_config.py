@@ -10,7 +10,7 @@ from uuid import uuid4
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
-from app.models import Event
+from app.models import Event, EventMode
 
 
 def _check_url(value: str) -> str:
@@ -89,6 +89,10 @@ def get_page_config(event: Event) -> PageConfig:
     def section(type_: SectionType, title: str, body: str = "") -> Section:
         return Section(id=uuid4().hex, type=type_, title=title, body=body[:5000])
 
+    # An online event's venue is its meeting link, which only registered people should see.
+    is_online = event.mode == EventMode.online
+    venue = "Online. You'll get the meeting link when you register." if is_online else event.venue
+
     contact = "\n".join(filter(None, [event.organizer_name, event.contact_email, event.contact_phone]))
     return PageConfig(
         hero=Hero(heading=event.name),
@@ -97,7 +101,7 @@ def get_page_config(event: Event) -> PageConfig:
             section("schedule", "Event Schedule"),
             section("speakers", "Speakers & Guests"),
             section("sponsors", "Sponsors"),
-            section("venue", "Venue Details", event.venue or ""),
+            section("venue", "Venue Details", venue or ""),
             section("faqs", "FAQs"),
             section("contact", "Contact Information", contact),
         ],
